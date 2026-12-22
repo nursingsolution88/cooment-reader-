@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursing Solution 88 - Natural Live Comment Reader & Auto-Poster</title>
+    <!-- Google Identity Services for OAuth 2.0 (YouTube Live Chat Posting) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; color: #38bdf8; font-size: 26px; }
+        .header p { margin: 5px 0 0; color: #94a3b8; font-size: 14px; }
+        
+        .panel {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 850px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+        .panel-title {
+            margin: 0 0 14px 0;
+            color: #facc15;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 10px;
+        }
+        .grid-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .grid-auto-top {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        @media (max-width: 640px) {
+            .grid-inputs, .grid-auto-top, .voice-controls {
+                grid-template-columns: 1fr;
+            }
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #38bdf8;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 110px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .voice-controls {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        button:hover { opacity: 0.92; transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        .btn-connect { background: #2563eb; color: white; }
+        .btn-read-on { background: #16a34a; color: white; }
+        .btn-read-off { background: #dc2626; color: white; }
+        .btn-mic { background: #9333ea; color: white; }
+        .btn-test { background: #d97706; color: white; }
+        .btn-oauth { background: #0284c7; color: white; }
+        .btn-auto-start { background: #10b981; color: #022c22; }
+        .btn-auto-stop { background: #ef4444; color: white; }
+        .btn-auto-now { background: #facc15; color: #0f172a; }
+
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        .badge { padding: 4px 10px; border-radius: 20px; font-weight: bold; font-size: 12px; }
+        .badge-off { background: #7f1d1d; color: #fca5a5; }
+        .badge-on { background: #14532d; color: #86efac; }
+        .badge-auto {
+            background: #14532d;
+            color: #facc15;
+            border: 1px solid #facc15;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+
+        /* Active Speaker Highlight Card */
+        .now-reading-box {
+            background: linear-gradient(135deg, #1e3a8a, #0f172a);
+            border: 2px solid #38bdf8;
+            border-radius: 14px;
+            padding: 25px;
+            width: 100%;
+            max-width: 850px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .speaker-label { font-size: 13px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
+        .student-name { font-size: 28px; font-weight: bold; color: #facc15; margin: 8px 0; }
+        .student-msg { font-size: 20px; color: #ffffff; line-height: 1.5; }
+        .spoken-preview { font-size: 14px; color: #94a3b8; font-style: italic; margin-top: 10px; }
+
+        .chat-box {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 15px;
+            width: 100%;
+            max-width: 850px;
+            height: 260px;
+            overflow-y: auto;
+            border: 1px solid #334155;
+        }
+        .chat-item { padding: 8px 12px; border-bottom: 1px solid #334155; font-size: 14px; line-height: 1.4; }
+        .chat-item.auto-msg { background: rgba(20, 83, 45, 0.25); border-left: 3px solid #facc15; }
+        .chat-item strong { color: #38bdf8; }
+
+        /* Inline Toast Notification (replaces alert) */
+        #toastBox {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            max-width: 360px;
+            background: #1e293b;
+            border: 2px solid #38bdf8;
+            color: #f8fafc;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 14px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 9999;
+        }
+        label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🩺 NURSING SOLUTION 88 — Smart Live Assistant</h1>
+        <p>Natural Human-Style Comment Reader + Automated YouTube Live Chat Poster</p>
+    </div>
+
+    <!-- PANEL 1: LIVE CHAT CONNECTION & VOICE READER -->
+    <div class="panel">
+        <div class="grid-inputs">
+            <div>
+                <label>YouTube Live Video Link / ID:</label>
+                <input type="text" id="ytLink" placeholder="https://www.youtube.com/watch?v=..." />
+            </div>
+            <div>
+                <label>YouTube Data API Key (v3):</label>
+                <input type="password" id="apiKey" placeholder="AIzaSy..." />
+            </div>
+        </div>
+
+        <div class="voice-controls">
+            <div>
+                <label>आवाज़ चुनें (Hindi / Indian Voice बेस्ट रहेगी):</label>
+                <select id="voiceSelect"></select>
+            </div>
+            <div>
+                <label>बोलने की रफ़्तार (Speed):</label>
+                <select id="rateSelect">
+                    <option value="0.92">थोड़ा धीमा और साफ़ (0.92x)</option>
+                    <option value="0.98" selected>नेचुरल क्लास स्पीड (0.98x)</option>
+                    <option value="1.05">थोड़ा तेज़ (1.05x)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-connect" onclick="connectYouTubeLive()">🔗 1. Live Chat कनेक्ट करें</button>
+            <button class="btn-read-on" onclick="setReadingMode(true)">▶️ 2. कमेंट पढ़ना चालू करें</button>
+            <button class="btn-read-off" onclick="setReadingMode(false)">⏹️ रोकें (Pause)</button>
+            <button class="btn-mic" onclick="startVoiceTrigger()">🎙️ Auto Voice Trigger</button>
+            <button class="btn-test" onclick="testNaturalDemo()">🧪 Natural Voice Demo</button>
+        </div>
+
+        <div class="status-bar">
+            <span id="connStatus">Status: डिस्कनेक्टेड</span>
+            <span id="micStatus">🎙️ Mic Trigger: बंद</span>
+            <span id="readBadge" class="badge badge-off">READING: OFF</span>
+        </div>
+    </div>
+
+    <!-- PANEL 2: AUTOMATED YOUTUBE LIVE CHAT COMMENT POSTER -->
+    <div class="panel" style="border-color: #facc15;">
+        <h2 class="panel-title">
+            <span>🤖 Auto-Comment Poster (YouTube Live Chat)</span>
+            <span id="autoBadge" class="badge badge-off">AUTO-POST: OFF</span>
+        </h2>
+
+        <div class="grid-auto-top">
+            <div>
+                <label>Google OAuth 2.0 Client ID (Saved automatically):</label>
+                <input type="text" id="oauthClientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+            </div>
+            <div>
+                <label>Interval (Seconds):</label>
+                <input type="number" id="autoIntervalSec" value="120" min="15" max="3600" />
+            </div>
+        </div>
+
+        <div>
+            <label>Auto-Comment Messages (एक लाइन में एक मैसेज — बारी-बारी से लाइव चैट में जाएगा):</label>
+            <textarea id="autoMessages">📢 सभी स्टूडेंट्स अपना सही उत्तर (Option A/B/C/D) लाइव चैट में कमेंट करें! - SK Sir
+📥 इस क्लास की PDF और फ्री नोट्स के लिए हमारे Telegram चैनल Nursing Solution 88 को जॉइन करें!
+🔔 चैनल को Subscribe और Video को Like ज़रूर करें ताकि डेली लाइव क्लास का नोटिफिकेशन मिले!</textarea>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-oauth" onclick="loginWithGoogleOAuth()">🔐 Login with Google (YouTube)</button>
+            <button class="btn-auto-start" onclick="startAutoComment()">🚀 Start Auto-Comment</button>
+            <button class="btn-auto-stop" onclick="stopAutoComment()">⏸️ Stop Auto-Comment</button>
+            <button class="btn-auto-now" onclick="sendNextAutoMessageNow()">⚡ Send Next Message Now</button>
+        </div>
+
+        <div class="status-bar">
+            <span id="oauthStatus">🔐 OAuth: लॉगिन नहीं हुआ</span>
+            <span id="autoTimerStatus">⏱️ Next Comment: --</span>
+            <span id="autoCountStatus" style="color:#facc15; font-weight:bold;">✅ Posted: 0</span>
+        </div>
+    </div>
+
+    <!-- NOW READING HIGHLIGHT CARD -->
+    <div class="now-reading-box">
+        <div class="speaker-label">🎙️ लाइव क्लास असिस्टेंट पढ़ रहा है</div>
+        <div class="student-name" id="displayAuthor">---</div>
+        <div class="student-msg" id="displayMessage">"Answer comment karein" बोलने या Start दबाने का इंतज़ार...</div>
+        <div class="spoken-preview" id="spokenPreview"></div>
+    </div>
+
+    <!-- LIVE CHAT LOG -->
+    <div class="chat-box" id="chatLog">
+        <div style="color:#64748b; text-align:center; padding-top:95px;">यहाँ स्टूडेंट्स के लाइव कमेंट्स और [AUTO SENT] मैसेज दिखाई देंगे...</div>
+    </div>
+
+    <!-- Non-blocking Toast Message -->
+    <div id="toastBox"></div>
+
+<script>
+    let liveChatId = null;
+    let nextPageToken = null;
+    let pollInterval = null;
+    let isReadingActive = false;
+    let speechQueue = [];
+    let isSpeaking = false;
+    let processedMessageIds = new Set();
+    let templateIndex = 0;
+
+    // Auto-Comment Poster State
+    let oauthTokenClient = null;
+    let oauthAccessToken = null;
+    let autoCommentRunning = false;
+    let autoCountdownTimer = null;
+    let autoSecondsLeft = 0;
+    let autoMsgIndex = 0;
+    let totalAutoPosted = 0;
+
+    // Helper: Non-blocking toast message instead of alert()
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+        const box = document.getElementById('toastBox');
+        box.style.borderColor = isError ? '#ef4444' : '#38bdf8';
+        box.innerText = msg;
+        box.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { box.style.display = 'none'; }, 4500);
+    }
+
+    // 1. Voices Load karna (Microsoft Swara / Google Hindi ko priority)
+    const voiceSelect = document.getElementById('voiceSelect');
+    let voices = [];
+
+    function loadVoices() {
+        voices = window.speechSynthesis.getVoices();
+        voiceSelect.innerHTML = '';
+        voices.forEach((voice, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            option.textContent = `${voice.name} (${voice.lang})`;
+            if (voice.name.includes('Swara') || voice.name.includes('Google हिन्दी') || voice.lang.includes('hi-IN')) {
+                option.selected = true;
+            }
+            voiceSelect.appendChild(option);
+        });
+    }
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    // 2. Naam aur Comment ko insaan ke bolne layak saaf aur vyavasthit banana
+    function cleanName(rawName) {
+        let cleaned = rawName.replace(/[\u{1F600}-\u{1F6FF}|\u{2600}-\u{26FF}|\u{2700}-\u{27BF}|\u{1F900}-\u{1F9FF}]/gu, '');
+        cleaned = cleaned.replace(/[_@#0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+        return cleaned || "एक स्टूडेंट";
+    }
+
+    function formatHumanSpeech(rawAuthor, rawMsg) {
+        const name = cleanName(rawAuthor);
+        let msg = rawMsg.replace(/[\u{1F600}-\u{1F6FF}|\u{2600}-\u{26FF}|\u{2700}-\u{27BF}|\u{1F900}-\u{1F9FF}]/gu, '').trim();
+        const singleOptionMatch = msg.match(/^(?:option\s*)?([a-dA-D])[\.\)\s]*$/i);
+        
+        const answerTemplates = [
+            `जी, हमारे साथ ${name} जुड़े हैं... इन्होंने अपना जवाब, ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} बताया है।`,
+            `अगला जवाब ${name} की तरफ से आया है... उनका मानना है कि, ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} सही होगा।`,
+            `${name} ने भी अपना उत्तर भेजा है... उन्होंने ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} चुना है।`,
+            `देखते हैं ${name} क्या कहते हैं... जी, इन्होंने ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} पर टिक किया है।`
+        ];
+
+        const generalTemplates = [
+            `जी, ${name} का कमेंट आया है... वो लिखते हैं कि, ${msg}`,
+            `हमारे साथ ${name} जुड़े हैं... उनका कहना है, ${msg}`,
+            `अगला कमेंट ${name} की तरफ से है... इन्होंने लिखा है, ${msg}`,
+            `${name} ने क्लास में अपनी बात रखी है... वो कह रहे हैं, ${msg}`
+        ];
+
+        let finalSentence = "";
+        if (singleOptionMatch) {
+            finalSentence = answerTemplates[templateIndex % answerTemplates.length];
+        } else {
+            msg = msg.replace(/\bans\b/gi, 'आंसर').replace(/\bopt\b/gi, 'ऑप्शन');
+            finalSentence = generalTemplates[templateIndex % generalTemplates.length];
+        }
+
+        templateIndex++;
+        return finalSentence;
+    }
+
+    // 3. YouTube Video ID nikalna
+    function extractVideoID(url) {
+        const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+        const match = url.match(regExp);
+        return match ? match[1] : url.trim();
+    }
+
+    // 4. YouTube Live Chat ID fetch karna
+    async function connectYouTubeLive() {
+        const rawLink = document.getElementById('ytLink').value;
+        const apiKey = document.getElementById('apiKey').value.trim();
+        const videoId = extractVideoID(rawLink);
+
+        if (!videoId || !apiKey) {
+            showToast("कृपया YouTube Live लिंक और API Key दोनों डालें!", true);
+            return;
+        }
+        localStorage.setItem('yt_api_key', apiKey);
+        localStorage.setItem('yt_live_link', rawLink);
+        document.getElementById('connStatus').innerText = "Status: कनेक्ट हो रहा है...";
+
+        try {
+            const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${videoId}&key=${apiKey}`);
+            const data = await res.json();
+
+            if (data.error) {
+                document.getElementById('connStatus').innerText = `❌ API Error: ${data.error.message}`;
+                showToast("YouTube API Error: " + data.error.message, true);
+                return;
+            }
+
+            if (data.items && data.items.length > 0 && data.items[0].liveStreamingDetails) {
+                liveChatId = data.items[0].liveStreamingDetails.activeLiveChatId;
+                if (!liveChatId) {
+                    document.getElementById('connStatus').innerText = "Status: यह वीडियो अभी Live नहीं है!";
+                    showToast("यह वीडियो अभी लाइव नहीं चल रहा है।", true);
+                    return;
+                }
+                document.getElementById('connStatus').innerText = "✅ Connected to Live Chat!";
+                showToast("Live Chat से सफलतापूर्वक कनेक्ट हो गया!");
+                document.getElementById('chatLog').innerHTML = '';
+                startPollingComments(apiKey);
+            } else {
+                document.getElementById('connStatus').innerText = "❌ Video ID या API Key गलत है।";
+                showToast("Video ID या API Key की जाँच करें।", true);
+            }
+        } catch (err) {
+            document.getElementById('connStatus').innerText = "❌ नेटवर्क या API Error!";
+            showToast("नेटवर्क एरर: इंटरनेट कनेक्शन चेक करें।", true);
+        }
+    }
+
+    // 5. Har 4 second mein naye comments lana
+    function startPollingComments(apiKey) {
+        if (pollInterval) clearInterval(pollInterval);
+
+        pollInterval = setInterval(async () => {
+            if (!liveChatId) return;
+            let url = `https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${liveChatId}&part=snippet,authorDetails&key=${apiKey}`;
+            if (nextPageToken) url += `&pageToken=${nextPageToken}`;
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                nextPageToken = data.nextPageToken;
+
+                if (data.items) {
+                    data.items.forEach(item => {
+                        const msgId = item.id;
+                        if (!processedMessageIds.has(msgId)) {
+                            processedMessageIds.add(msgId);
+                            const author = item.authorDetails.displayName;
+                            const message = item.snippet.displayMessage;
+                            addCommentToLog(author, message, false);
+
+                            if (isReadingActive) {
+                                enqueueSpeech(author, message);
+                            }
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error("Polling error:", e);
+            }
+        }, 4000);
+    }
+
+    function addCommentToLog(author, message, isAutoSent = false) {
+        const log = document.getElementById('chatLog');
+        if (log.innerText.includes('यहाँ स्टूडेंट्स के लाइव कमेंट्स')) {
+            log.innerHTML = '';
+        }
+        const div = document.createElement('div');
+        div.className = isAutoSent ? 'chat-item auto-msg' : 'chat-item';
+        if (isAutoSent) {
+            div.innerHTML = `<span class="badge-auto">[AUTO SENT]</span><strong>${author}:</strong> ${message}`;
+        } else {
+            div.innerHTML = `<strong>${author}:</strong> ${message}`;
+        }
+        log.prepend(div);
+    }
+
+    // 6. Natural Speech Queue
+    function enqueueSpeech(author, message) {
+        speechQueue.push({ author, message });
+        processSpeechQueue();
+    }
+
+    function processSpeechQueue() {
+        if (isSpeaking || speechQueue.length === 0 || !isReadingActive) return;
+
+        isSpeaking = true;
+        const current = speechQueue.shift();
+        const naturalSentence = formatHumanSpeech(current.author, current.message);
+
+        document.getElementById('displayAuthor').innerText = cleanName(current.author);
+        document.getElementById('displayMessage').innerText = current.message;
+        document.getElementById('spokenPreview').innerText = `🗣️ "${naturalSentence}"`;
+
+        const utterance = new SpeechSynthesisUtterance(naturalSentence);
+        const selectedVoice = voices[voiceSelect.value];
+        if (selectedVoice) utterance.voice = selectedVoice;
+        
+        utterance.rate = parseFloat(document.getElementById('rateSelect').value);
+        utterance.pitch = 1.02;
+
+        utterance.onend = () => {
+            setTimeout(() => {
+                isSpeaking = false;
+                processSpeechQueue();
+            }, 600);
+        };
+        utterance.onerror = () => {
+            isSpeaking = false;
+            processSpeechQueue();
+        };
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // 7. Reading Mode ON/OFF
+    function setReadingMode(state) {
+        isReadingActive = state;
+        const badge = document.getElementById('readBadge');
+        if (state) {
+            badge.className = 'badge badge-on';
+            badge.innerText = 'READING: ON 🔊';
+            processSpeechQueue();
+        } else {
+            badge.className = 'badge badge-off';
+            badge.innerText = 'READING: OFF';
+            speechQueue = [];
+            window.speechSynthesis.cancel();
+            isSpeaking = false;
+        }
+    }
+
+    // 8. Voice Trigger
+    function startVoiceTrigger() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            showToast("कृपया Google Chrome या Microsoft Edge इस्तेमाल करें।", true);
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'hi-IN';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+            document.getElementById('micStatus').innerText = "🎙️ Mic Trigger: सुन रहा है...";
+        };
+
+        recognition.onresult = (event) => {
+            const last = event.results.length - 1;
+            const transcript = event.results[last][0].transcript.toLowerCase();
+
+            if (transcript.includes("answer comment") || transcript.includes("कमेंट करें") || transcript.includes("comment kare")) {
+                if (!isReadingActive) setReadingMode(true);
+            }
+            if (transcript.includes("stop comment") || transcript.includes("कमेंट बंद") || transcript.includes("next question")) {
+                if (isReadingActive) setReadingMode(false);
+            }
+        };
+
+        recognition.onend = () => recognition.start();
+        recognition.start();
+    }
+
+    // 9. Natural Demo Test
+    function testNaturalDemo() {
+        setReadingMode(true);
+        const samples = [
+            { name: "Rahul_Sharma 🔥", msg: "B" },
+            { name: "Priya Kumari ❤️", msg: "Sir iska answer C hoga kyunki normal heart rate 72 hoti hai" },
+            { name: "Ankit_99", msg: "Option A" }
+        ];
+        samples.forEach(s => {
+            addCommentToLog(s.name, s.msg, false);
+            enqueueSpeech(s.name, s.msg);
+        });
+    }
+
+    // =========================================================================
+    // 10. AUTO-COMMENT POSTER (Google OAuth 2.0 + YouTube Live Chat POST API)
+    // =========================================================================
+    function loginWithGoogleOAuth() {
+        const clientId = document.getElementById('oauthClientId').value.trim();
+        if (!clientId) {
+            showToast("कृपया पहले Google OAuth 2.0 Client ID डालें!", true);
+            return;
+        }
+        if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+            showToast("Google Login स्क्रिप्ट लोड हो रही है, 2 सेकंड बाद दोबारा क्लिक करें।", true);
+            return;
+        }
+
+        localStorage.setItem('yt_oauth_client_id', clientId);
+        document.getElementById('oauthStatus').innerText = "🔐 OAuth: लॉगिन विंडो खुल रही है...";
+
+        try {
+            oauthTokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: clientId,
+                scope: 'https://www.googleapis.com/auth/youtube.force-ssl',
+                callback: (tokenResponse) => {
+                    if (tokenResponse.error) {
+                        document.getElementById('oauthStatus').innerText = "❌ OAuth Failed: " + tokenResponse.error;
+                        showToast("Google लॉगिन फेल हो गया: " + tokenResponse.error, true);
+                        return;
+                    }
+                    oauthAccessToken = tokenResponse.access_token;
+                    document.getElementById('oauthStatus').innerText = "✅ OAuth: YouTube Connected (Ready to Post)";
+                    showToast("Google YouTube अकाउंट से सफलतापूर्वक लॉगिन हो गया!");
+                }
+            });
+            oauthTokenClient.requestAccessToken();
+        } catch (err) {
+            document.getElementById('oauthStatus').innerText = "❌ OAuth Error!";
+            showToast("OAuth शुरू करने में दिक्कत आई। Client ID चेक करें।", true);
+        }
+    }
+
+    function getAutoMessagesList() {
+        const raw = document.getElementById('autoMessages').value;
+        return raw.split('\n').map(m => m.trim()).filter(m => m.length > 0);
+    }
+
+    async function postMessageToYouTubeChat(messageText) {
+        if (!liveChatId) {
+            showToast("पहले ऊपर '1. Live Chat कनेक्ट करें' बटन दबाकर लाइव वीडियो कनेक्ट करें!", true);
+            return false;
+        }
+        if (!oauthAccessToken) {
+            showToast("मैसेज भेजने के लिए पहले 'Login with Google (YouTube)' करें!", true);
+            return false;
+        }
+
+        try {
+            const res = await fetch('https://www.googleapis.com/youtube/v3/liveChat/messages?part=snippet', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${oauthAccessToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    snippet: {
+                        liveChatId: liveChatId,
+                        type: 'textMessageEvent',
+                        textMessageDetails: {
+                            messageText: messageText
+                        }
+                    }
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                const errMsg = (data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+                showToast("कमेंट पोस्ट नहीं हुआ: " + errMsg, true);
+                if (res.status === 401) {
+                    oauthAccessToken = null;
+                    document.getElementById('oauthStatus').innerText = "⚠️ Token Expired — दोबारा Login करें";
+                }
+                return false;
+            }
+
+            if (data.id) processedMessageIds.add(data.id);
+            totalAutoPosted++;
+            document.getElementById('autoCountStatus').innerText = `✅ Posted: ${totalAutoPosted}`;
+            addCommentToLog("Nursing Solution 88", messageText, true);
+            showToast("✅ लाइव चैट में कमेंट भेज दिया गया!");
+            return true;
+        } catch (err) {
+            showToast("नेटवर्क एरर: कमेंट पोस्ट नहीं हो सका।", true);
+            return false;
+        }
+    }
+
+    async function sendNextAutoMessageNow() {
+        const list = getAutoMessagesList();
+        if (list.length === 0) {
+            showToast("कृपया कम से कम एक Auto-Comment मैसेज लिखें!", true);
+            return;
+        }
+        const msg = list[autoMsgIndex % list.length];
+        autoMsgIndex++;
+        await postMessageToYouTubeChat(msg);
+    }
+
+    function startAutoComment() {
+        if (!liveChatId) {
+            showToast("पहले '1. Live Chat कनेक्ट करें' बटन दबाकर वीडियो कनेक्ट करें!", true);
+            return;
+        }
+        if (!oauthAccessToken) {
+            showToast("पहले 'Login with Google (YouTube)' से लॉगिन करें!", true);
+            return;
+        }
+        const list = getAutoMessagesList();
+        if (list.length === 0) {
+            showToast("कृपया कम से कम एक Auto-Comment मैसेज लिखें!", true);
+            return;
+        }
+
+        const intervalSec = Math.max(15, parseInt(document.getElementById('autoIntervalSec').value, 10) || 120);
+        autoCommentRunning = true;
+        autoSecondsLeft = intervalSec;
+
+        const badge = document.getElementById('autoBadge');
+        badge.className = 'badge badge-on';
+        badge.innerText = 'AUTO-POST: ON 🚀';
+
+        if (autoCountdownTimer) clearInterval(autoCountdownTimer);
+        updateAutoTimerDisplay();
+
+        autoCountdownTimer = setInterval(async () => {
+            if (!autoCommentRunning) return;
+            autoSecondsLeft--;
+            updateAutoTimerDisplay();
+
+            if (autoSecondsLeft <= 0) {
+                autoSecondsLeft = Math.max(15, parseInt(document.getElementById('autoIntervalSec').value, 10) || 120);
+                await sendNextAutoMessageNow();
+            }
+        }, 1000);
+
+        showToast(`🚀 Auto-Comment चालू हो गया! हर ${intervalSec} सेकंड में अगला मैसेज जाएगा।`);
+    }
+
+    function stopAutoComment() {
+        autoCommentRunning = false;
+        if (autoCountdownTimer) {
+            clearInterval(autoCountdownTimer);
+            autoCountdownTimer = null;
+        }
+        const badge = document.getElementById('autoBadge');
+        badge.className = 'badge badge-off';
+        badge.innerText = 'AUTO-POST: OFF';
+        document.getElementById('autoTimerStatus').innerText = "⏱️ Next Comment: रोक दिया गया";
+        showToast("⏸️ Auto-Comment बंद कर दिया गया।");
+    }
+
+    function updateAutoTimerDisplay() {
+        const m = Math.floor(autoSecondsLeft / 60).toString().padStart(2, '0');
+        const s = (autoSecondsLeft % 60).toString().padStart(2, '0');
+        document.getElementById('autoTimerStatus').innerText = `⏱️ Next Comment: ${m}:${s}`;
+    }
+
+    // Restore saved settings on load
+    window.onload = () => {
+        const savedKey = localStorage.getItem('yt_api_key');
+        if (savedKey) document.getElementById('apiKey').value = savedKey;
+        const savedLink = localStorage.getItem('yt_live_link');
+        if (savedLink) document.getElementById('ytLink').value = savedLink;
+        const savedClientId = localStorage.getItem('yt_oauth_client_id');
+        if (savedClientId) document.getElementById('oauthClientId').value = savedClientId;
+    };
+</script>
+</body>
+</html>
