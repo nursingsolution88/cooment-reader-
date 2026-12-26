@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nursing Solution 88 - Natural Live Comment Reader & Auto-Poster</title>
+    <title>Nursing Solution 88 - AI Live Comment Reader & Auto-Poster</title>
     <!-- Google Identity Services for OAuth 2.0 (YouTube Live Chat Posting) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
@@ -27,7 +27,7 @@
             border-radius: 12px;
             padding: 20px;
             width: 100%;
-            max-width: 850px;
+            max-width: 880px;
             margin-bottom: 20px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.4);
         }
@@ -45,7 +45,7 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 12px;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
         .grid-auto-top {
             display: grid;
@@ -73,7 +73,7 @@
         }
         textarea {
             resize: vertical;
-            min-height: 110px;
+            min-height: 90px;
             line-height: 1.5;
             margin-bottom: 12px;
         }
@@ -81,6 +81,13 @@
             display: grid;
             grid-template-columns: 2fr 1fr;
             gap: 12px;
+            margin-bottom: 15px;
+        }
+        .ai-box {
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid #38bdf8;
+            border-radius: 10px;
+            padding: 14px;
             margin-bottom: 15px;
         }
         .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -120,6 +127,7 @@
         .badge { padding: 4px 10px; border-radius: 20px; font-weight: bold; font-size: 12px; }
         .badge-off { background: #7f1d1d; color: #fca5a5; }
         .badge-on { background: #14532d; color: #86efac; }
+        .badge-ai { background: #0c4a6e; color: #7dd3fc; border: 1px solid #38bdf8; }
         .badge-auto {
             background: #14532d;
             color: #facc15;
@@ -138,21 +146,30 @@
             border-radius: 14px;
             padding: 25px;
             width: 100%;
-            max-width: 850px;
+            max-width: 880px;
             text-align: center;
             margin-bottom: 20px;
         }
         .speaker-label { font-size: 13px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
         .student-name { font-size: 28px; font-weight: bold; color: #facc15; margin: 8px 0; }
-        .student-msg { font-size: 20px; color: #ffffff; line-height: 1.5; }
-        .spoken-preview { font-size: 14px; color: #94a3b8; font-style: italic; margin-top: 10px; }
+        .student-msg { font-size: 19px; color: #cbd5e1; line-height: 1.4; margin-bottom: 10px; }
+        .spoken-preview {
+            font-size: 16px;
+            color: #ffffff;
+            background: rgba(15, 23, 42, 0.7);
+            padding: 12px 16px;
+            border-radius: 10px;
+            border-left: 4px solid #10b981;
+            margin-top: 10px;
+            line-height: 1.5;
+        }
 
         .chat-box {
             background: #1e293b;
             border-radius: 12px;
             padding: 15px;
             width: 100%;
-            max-width: 850px;
+            max-width: 880px;
             height: 260px;
             overflow-y: auto;
             border: 1px solid #334155;
@@ -161,7 +178,6 @@
         .chat-item.auto-msg { background: rgba(20, 83, 45, 0.25); border-left: 3px solid #facc15; }
         .chat-item strong { color: #38bdf8; }
 
-        /* Inline Toast Notification (replaces alert) */
         #toastBox {
             position: fixed;
             bottom: 20px;
@@ -178,16 +194,29 @@
             z-index: 9999;
         }
         label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 14px;
+            color: #e2e8f0;
+        }
+        .checkbox-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <h1>🩺 NURSING SOLUTION 88 — Smart Live Assistant</h1>
-        <p>Natural Human-Style Comment Reader + Automated YouTube Live Chat Poster</p>
+        <h1>🩺 NURSING SOLUTION 88 — AI Smart Live Assistant</h1>
+        <p>Gemini AI Powered Comment Reader (Smart Replies) + Automated YouTube Live Chat Poster</p>
     </div>
 
-    <!-- PANEL 1: LIVE CHAT CONNECTION & VOICE READER -->
+    <!-- PANEL 1: LIVE CHAT CONNECTION, GEMINI AI & VOICE READER -->
     <div class="panel">
         <div class="grid-inputs">
             <div>
@@ -197,6 +226,30 @@
             <div>
                 <label>YouTube Data API Key (v3):</label>
                 <input type="password" id="apiKey" placeholder="AIzaSy..." />
+            </div>
+        </div>
+
+        <!-- GEMINI AI BRAIN SECTION -->
+        <div class="ai-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="color:#38bdf8; font-size:15px;">🧠 Gemini AI Smart Brain (बेहतर और समझदार जवाब के लिए)</strong>
+                <span id="aiBadge" class="badge badge-ai">AI: READY</span>
+            </div>
+            <div class="grid-inputs">
+                <div>
+                    <label>Gemini API Key (Google AI Studio से):</label>
+                    <input type="password" id="geminiKey" placeholder="AIzaSy... (Saved automatically)" />
+                </div>
+                <div>
+                    <label>Current Class Topic / Question Context (Optional):</label>
+                    <input type="text" id="classContext" placeholder="उदा: Normal HR 60-100 bpm, sahi jawab Option B hai" />
+                </div>
+            </div>
+            <div class="checkbox-row">
+                <input type="checkbox" id="useAiToggle" checked />
+                <label for="useAiToggle" style="margin:0; font-size:13px; color:#f8fafc; cursor:pointer;">
+                    Gemini AI se soch-samajh kar natural Hinglish reply banwayein (Doubt & MCQ Answer dono handle karega)
+                </label>
             </div>
         </div>
 
@@ -220,7 +273,7 @@
             <button class="btn-read-on" onclick="setReadingMode(true)">▶️ 2. कमेंट पढ़ना चालू करें</button>
             <button class="btn-read-off" onclick="setReadingMode(false)">⏹️ रोकें (Pause)</button>
             <button class="btn-mic" onclick="startVoiceTrigger()">🎙️ Auto Voice Trigger</button>
-            <button class="btn-test" onclick="testNaturalDemo()">🧪 Natural Voice Demo</button>
+            <button class="btn-test" onclick="testNaturalDemo()">🧪 AI Voice Demo</button>
         </div>
 
         <div class="status-bar">
@@ -271,10 +324,10 @@
 
     <!-- NOW READING HIGHLIGHT CARD -->
     <div class="now-reading-box">
-        <div class="speaker-label">🎙️ लाइव क्लास असिस्टेंट पढ़ रहा है</div>
+        <div class="speaker-label">🎙️ SK Sir का AI लाइव क्लास असिस्टेंट बोल रहा है</div>
         <div class="student-name" id="displayAuthor">---</div>
         <div class="student-msg" id="displayMessage">"Answer comment karein" बोलने या Start दबाने का इंतज़ार...</div>
-        <div class="spoken-preview" id="spokenPreview"></div>
+        <div class="spoken-preview" id="spokenPreview">AI Response यहाँ दिखेगा...</div>
     </div>
 
     <!-- LIVE CHAT LOG -->
@@ -304,7 +357,6 @@
     let autoMsgIndex = 0;
     let totalAutoPosted = 0;
 
-    // Helper: Non-blocking toast message instead of alert()
     let toastTimer = null;
     function showToast(msg, isError = false) {
         const box = document.getElementById('toastBox');
@@ -315,7 +367,7 @@
         toastTimer = setTimeout(() => { box.style.display = 'none'; }, 4500);
     }
 
-    // 1. Voices Load karna (Microsoft Swara / Google Hindi ko priority)
+    // 1. Voices Load
     const voiceSelect = document.getElementById('voiceSelect');
     let voices = [];
 
@@ -335,52 +387,107 @@
     window.speechSynthesis.onvoiceschanged = loadVoices;
     loadVoices();
 
-    // 2. Naam aur Comment ko insaan ke bolne layak saaf aur vyavasthit banana
+    // 2. Clean Name
     function cleanName(rawName) {
         let cleaned = rawName.replace(/[\u{1F600}-\u{1F6FF}|\u{2600}-\u{26FF}|\u{2700}-\u{27BF}|\u{1F900}-\u{1F9FF}]/gu, '');
         cleaned = cleaned.replace(/[_@#0-9]/g, ' ').replace(/\s+/g, ' ').trim();
         return cleaned || "एक स्टूडेंट";
     }
 
-    function formatHumanSpeech(rawAuthor, rawMsg) {
+    // 3. Fallback Natural Speech (agar AI off ho ya error aaye)
+    function formatHumanSpeechFallback(rawAuthor, rawMsg) {
         const name = cleanName(rawAuthor);
         let msg = rawMsg.replace(/[\u{1F600}-\u{1F6FF}|\u{2600}-\u{26FF}|\u{2700}-\u{27BF}|\u{1F900}-\u{1F9FF}]/gu, '').trim();
         const singleOptionMatch = msg.match(/^(?:option\s*)?([a-dA-D])[\.\)\s]*$/i);
         
         const answerTemplates = [
-            `जी, हमारे साथ ${name} जुड़े हैं... इन्होंने अपना जवाब, ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} बताया है।`,
-            `अगला जवाब ${name} की तरफ से आया है... उनका मानना है कि, ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} सही होगा।`,
-            `${name} ने भी अपना उत्तर भेजा है... उन्होंने ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} चुना है।`,
-            `देखते हैं ${name} क्या कहते हैं... जी, इन्होंने ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} पर टिक किया है।`
+            `जी, हमारे साथ ${name} जुड़े हैं। इन्होंने अपना जवाब ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} बताया है।`,
+            `अगला जवाब ${name} की तरफ से आया है। उनका मानना है कि ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} सही होगा।`,
+            `${name} ने भी अपना उत्तर भेजा है। उन्होंने ऑप्शन ${singleOptionMatch ? singleOptionMatch[1].toUpperCase() : ''} चुना है।`
         ];
 
         const generalTemplates = [
-            `जी, ${name} का कमेंट आया है... वो लिखते हैं कि, ${msg}`,
-            `हमारे साथ ${name} जुड़े हैं... उनका कहना है, ${msg}`,
-            `अगला कमेंट ${name} की तरफ से है... इन्होंने लिखा है, ${msg}`,
-            `${name} ने क्लास में अपनी बात रखी है... वो कह रहे हैं, ${msg}`
+            `जी, ${name} का कमेंट आया है। वो लिखते हैं कि, ${msg}`,
+            `हमारे साथ ${name} जुड़े हैं। उनका कहना है, ${msg}`,
+            `अगला कमेंट ${name} की तरफ से है। इन्होंने लिखा है, ${msg}`
         ];
 
-        let finalSentence = "";
-        if (singleOptionMatch) {
-            finalSentence = answerTemplates[templateIndex % answerTemplates.length];
-        } else {
-            msg = msg.replace(/\bans\b/gi, 'आंसर').replace(/\bopt\b/gi, 'ऑप्शन');
-            finalSentence = generalTemplates[templateIndex % generalTemplates.length];
-        }
-
+        let finalSentence = singleOptionMatch
+            ? answerTemplates[templateIndex % answerTemplates.length]
+            : generalTemplates[templateIndex % generalTemplates.length];
         templateIndex++;
         return finalSentence;
     }
 
-    // 3. YouTube Video ID nikalna
+    // 4. GEMINI AI SMART REPLY GENERATOR
+    async function generateAiReply(rawAuthor, rawMsg) {
+        const geminiKey = document.getElementById('geminiKey').value.trim();
+        const useAi = document.getElementById('useAiToggle').checked;
+        const classContext = document.getElementById('classContext').value.trim();
+        const name = cleanName(rawAuthor);
+
+        if (!useAi || !geminiKey) {
+            return formatHumanSpeechFallback(rawAuthor, rawMsg);
+        }
+
+        localStorage.setItem('gemini_api_key', geminiKey);
+        const aiBadge = document.getElementById('aiBadge');
+        aiBadge.innerText = "AI: THINKING...";
+
+        const systemPrompt = `Tum "Nursing Solution 88" YouTube live class mein SK Sir ke friendly, smart aur energetic teaching assistant ho.
+Tumhara kaam student ke live chat comment ko samajhkar uska natural Hinglish (Devanagari Hindi script mein) reply dena hai jo Seedha bol kar sunaya ja sake.
+Rules:
+1. Reply bilkul chota, natural aur insaano jaisa hona chahiye (maximum 1 se 2 chote sentences, taaki live class fast chale).
+2. Koi emoji, asterisk (*), markdown ya bracket bilkul mat use karo.
+3. Agar student ne sirf option (A/B/C/D) bataya hai: uska naam lekar encourage karo. Agar Class Context diya gaya ho to batao uska jawab sahi hai ya galat.
+4. Agar student ne koi nursing doubt ya sawaal poocha hai: uska naam lekar ekdum accurate aur crisp jawab do.
+5. Agar student ne PDF, notes ya Telegram ke baare mein poocha hai: batao ki Nursing Solution 88 ke Telegram channel aur description mein mil jayega.
+6. Tone friendly, respectful ("जी", "बहुत बढ़िया") aur energetic rakho.`;
+
+        const userContent = `Student Name: ${name}
+Student Comment: "${rawMsg}"
+${classContext ? `Current Class Context / Correct Answer: "${classContext}"` : ""}
+Ab bolne ke liye final reply likho (sirf plain Hindi/Hinglish text):`;
+
+        try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    system_instruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ parts: [{ text: userContent }] }],
+                    generationConfig: {
+                        temperature: 0.7,
+                        maxOutputTokens: 120
+                    }
+                })
+            });
+
+            const data = await res.json();
+            aiBadge.innerText = "AI: READY";
+
+            if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                let aiText = data.candidates[0].content.parts[0].text.trim();
+                // Remove any stray markdown or emojis
+                aiText = aiText.replace(/[*#_`~]/g, '').replace(/\s+/g, ' ').trim();
+                return aiText;
+            }
+            return formatHumanSpeechFallback(rawAuthor, rawMsg);
+        } catch (err) {
+            console.error("Gemini API error:", err);
+            aiBadge.innerText = "AI: FALLBACK";
+            return formatHumanSpeechFallback(rawAuthor, rawMsg);
+        }
+    }
+
+    // 5. YouTube Video ID
     function extractVideoID(url) {
         const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
         const match = url.match(regExp);
         return match ? match[1] : url.trim();
     }
 
-    // 4. YouTube Live Chat ID fetch karna
+    // 6. Connect YouTube Live
     async function connectYouTubeLive() {
         const rawLink = document.getElementById('ytLink').value;
         const apiKey = document.getElementById('apiKey').value.trim();
@@ -425,7 +532,7 @@
         }
     }
 
-    // 5. Har 4 second mein naye comments lana
+    // 7. Polling Comments
     function startPollingComments(apiKey) {
         if (pollInterval) clearInterval(pollInterval);
 
@@ -475,21 +582,23 @@
         log.prepend(div);
     }
 
-    // 6. Natural Speech Queue
+    // 8. AI Speech Queue
     function enqueueSpeech(author, message) {
         speechQueue.push({ author, message });
         processSpeechQueue();
     }
 
-    function processSpeechQueue() {
+    async function processSpeechQueue() {
         if (isSpeaking || speechQueue.length === 0 || !isReadingActive) return;
 
         isSpeaking = true;
         const current = speechQueue.shift();
-        const naturalSentence = formatHumanSpeech(current.author, current.message);
 
         document.getElementById('displayAuthor').innerText = cleanName(current.author);
         document.getElementById('displayMessage').innerText = current.message;
+        document.getElementById('spokenPreview').innerText = "🧠 AI सोच रहा है...";
+
+        const naturalSentence = await generateAiReply(current.author, current.message);
         document.getElementById('spokenPreview').innerText = `🗣️ "${naturalSentence}"`;
 
         const utterance = new SpeechSynthesisUtterance(naturalSentence);
@@ -513,7 +622,7 @@
         window.speechSynthesis.speak(utterance);
     }
 
-    // 7. Reading Mode ON/OFF
+    // 9. Reading Mode ON/OFF
     function setReadingMode(state) {
         isReadingActive = state;
         const badge = document.getElementById('readBadge');
@@ -530,7 +639,7 @@
         }
     }
 
-    // 8. Voice Trigger
+    // 10. Voice Trigger
     function startVoiceTrigger() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
@@ -563,13 +672,13 @@
         recognition.start();
     }
 
-    // 9. Natural Demo Test
+    // 11. AI Demo Test
     function testNaturalDemo() {
         setReadingMode(true);
         const samples = [
-            { name: "Rahul_Sharma 🔥", msg: "B" },
-            { name: "Priya Kumari ❤️", msg: "Sir iska answer C hoga kyunki normal heart rate 72 hoti hai" },
-            { name: "Ankit_99", msg: "Option A" }
+            { name: "Rahul_Sharma", msg: "B" },
+            { name: "Priya Kumari", msg: "Sir is class ki PDF kaha milegi?" },
+            { name: "Ankit_99", msg: "Sir tachycardia mein heart rate kitni hoti hai?" }
         ];
         samples.forEach(s => {
             addCommentToLog(s.name, s.msg, false);
@@ -578,7 +687,7 @@
     }
 
     // =========================================================================
-    // 10. AUTO-COMMENT POSTER (Google OAuth 2.0 + YouTube Live Chat POST API)
+    // 12. AUTO-COMMENT POSTER (Google OAuth 2.0 + YouTube Live Chat POST API)
     // =========================================================================
     function loginWithGoogleOAuth() {
         const clientId = document.getElementById('oauthClientId').value.trim();
@@ -750,6 +859,8 @@
         if (savedLink) document.getElementById('ytLink').value = savedLink;
         const savedClientId = localStorage.getItem('yt_oauth_client_id');
         if (savedClientId) document.getElementById('oauthClientId').value = savedClientId;
+        const savedGeminiKey = localStorage.getItem('gemini_api_key');
+        if (savedGeminiKey) document.getElementById('geminiKey').value = savedGeminiKey;
     };
 </script>
 </body>
